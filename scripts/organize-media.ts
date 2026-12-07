@@ -1,14 +1,18 @@
 /**
  * Files every local image into a folder for where it is used:
  *
- *   public/media/blog/<article-slug>/   an article's featured image and the images in its body
- *   public/media/pages/<page-slug>/     images used only by a page
- *   public/media/tools/                 calculator graphics (by filename: Net-Worth-…, Age-…, …)
- *   public/media/brand/                 logos and favicon (by filename)
- *   public/media/unattached/            in the old WordPress library but used nowhere
+ *   public/media/blog/        article featured images and the images inside articles
+ *   public/media/pages/       images used only by a page
+ *   public/media/tools/       calculator graphics (by filename: Net-Worth-…, Age-…, …)
+ *   public/media/brand/       logos and favicon (by filename)
+ *   public/media/unattached/  in the old WordPress library but used nowhere
  *
  *   pnpm media:organize              move files, update media.url, update body HTML
  *   pnpm media:organize --dry-run    report the planned moves only
+ *
+ * Folders are flat: no folder per article. When two files share a name (WordPress
+ * reused names like image.png), the later one is prefixed with its article or page
+ * name, e.g. blog/eu-digital-identity-wallet-guide-image.png.
  *
  * Run after media:download and media:articles (`pnpm media:sync` runs all three).
  * Repeatable: files already in their folder stay put. media.legacyUrl and each image's
@@ -62,7 +66,7 @@ async function main() {
     }
   }
 
-  // Plan each file's home. Names stay as they are; clashes inside a folder get the record id.
+  // Plan each file's home in a flat folder. Names stay as they are unless two files clash.
   const taken = new Set<string>();
   const plans: Plan[] = [];
   for (const m of media) {
@@ -70,11 +74,12 @@ async function main() {
     const file = posix.basename(from);
     const o = owner.get(m.id);
     const folder: Folder = o?.folder ?? (TOOL_NAME.test(file) ? "tools" : BRAND_NAME.test(file) ? "brand" : "unattached");
-    const dir = o ? posix.join(MEDIA_PREFIX, folder, o.name) : posix.join(MEDIA_PREFIX, folder);
+    const dir = posix.join(MEDIA_PREFIX, folder);
     let to = posix.join(dir, file);
+    if (taken.has(to.toLowerCase()) && o) to = posix.join(dir, `${o.name}-${file}`);
     if (taken.has(to.toLowerCase())) {
       const ext = posix.extname(file);
-      to = posix.join(dir, `${file.slice(0, -ext.length)}-${m.id}${ext}`);
+      to = posix.join(dir, `${posix.basename(to, ext)}-${m.id}${ext}`);
     }
     taken.add(to.toLowerCase());
     plans.push({ id: m.id, from, to, folder, owner: o?.name });

@@ -12,7 +12,7 @@ This file is the hand-off point between work sessions. Update it at the end of e
 | 2026-12-07 | Content imported from the live WordPress REST API | The API is public (the roadmap said it was blocked). Images are deferred by the owner. |
 | 2026-12-07 | ~~Design rebuilt from roadmap tokens~~ → **Approved design used as-is** | The owner supplied the saved approved design. Its stylesheet is now `globals.css` and its markup is reproduced in the components, driven by CMS data. The reference files are in `design-reference/`, which is not committed. |
 | 2026-12-07 | Honest section labels | The design's "Hot This Week" and "Who's Trending" imply traffic data we don't have. They are shown as "More to Read" (the next-newest stories) and "Tech Trends" (the newest Tech Trends stories) until analytics exist. |
-| 2026-12-07 | Images live in `public/media/`, filed by where they are used, and are committed (owner approved) | `blog/<article-slug>/` holds the featured image and body images; then `pages/<page-slug>/`, `tools/`, `brand/`, and `unattached/` (used nowhere). `pnpm media:sync` runs download → article images → organise. `media.legacyUrl` and `data-legacy-src` keep every original address. Images uploaded through the CMS later need writable storage (B2). |
+| 2026-12-07 | Images live in `public/media/`, filed by where they are used, and are committed (owner approved) | Folders are flat, with no folder per article: `blog/` (featured and body images), `pages/`, `tools/`, `brand/`, and `unattached/` (used nowhere). If two files share a name, the later one is prefixed with its article name. `pnpm media:sync` runs download → article images → organise. `media.legacyUrl` and `data-legacy-src` keep every original address. Images uploaded through the CMS later need writable storage (B2). |
 
 ## Done
 
@@ -34,7 +34,7 @@ This file is the hand-off point between work sessions. Update it at the end of e
   - Screenshot-checked at 1440 and 390.
 - [x] Media library downloaded: 510 of 510 files (about 38 MB), 0 failed, 0 rejected. A re-run verifies all 510 and downloads nothing. The homepage serves only `/media/…` images.
 - [x] Article body images copied (`pnpm media:articles`). 32 distinct images were found in 19 articles and 1 page: 25 downloaded and 7 matched to existing library files, with 0 failures. All 50 `<img>` tags now point at `/media/…`, and the original address is kept in `data-legacy-src`. The importer applies the same rewrite, so re-imports keep the local paths; two offline re-imports were checked, and the second wrote 0. `public/media` now holds 535 files (44 MB).
-- [x] Media organised: 497 in `blog/` (471 article folders), 1 in `pages/`, 12 in `tools/`, 5 in `brand/`, 20 in `unattached/`. Checks: all 535 records and all 50 body images resolve to real files; re-running `media:sync` changes nothing; a second offline re-import writes 0.
+- [x] Media organised: 497 in `blog/`, 1 in `pages/`, 12 in `tools/`, 5 in `brand/`, 20 in `unattached/`. Checks: all 535 records and all 50 body images resolve to real files; re-running `media:sync` changes nothing; a second offline re-import writes 0.
 - [x] Search dialog ("/" shortcut) backed by `/api/search/` (Postgres full-text), and a reading list (localStorage, cross-tab) with toasts
 - [x] `lib/tools/age.ts` (date-only, leap-day → 1 Mar, month-end clamping) and `lib/tools/money.ts` (one formatter; fixes F05), with 11 unit tests
 
