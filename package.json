@@ -12,7 +12,11 @@
     "db:migrate": "tsx --env-file=.env.local scripts/migrate.ts",
     "import:wp": "tsx --env-file=.env.local scripts/import-wordpress/index.ts",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "media:download": "tsx --env-file=.env.local scripts/download-media.ts",
+    "media:articles": "tsx --env-file=.env.local scripts/download-article-images.ts",
+    "media:organize": "tsx --env-file=.env.local scripts/organize-media.ts",
+    "media:sync": "pnpm media:download && pnpm media:articles && pnpm media:organize"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",

@@ -45,3 +45,7 @@ next-env.d.ts
 # importer snapshots and reports
 /scripts/import-wordpress/out
 !.env.example
+
+# approved design reference (local only; images have unknown rights)
+/design-reference
+

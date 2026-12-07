@@ -1,67 +1,99 @@
 import Link from "next/link";
-import { getActiveCategories } from "@/lib/content/queries";
-import { getNavigationSettings } from "@/lib/content/settings";
+import { getLatest } from "@/lib/content/queries";
+import { SearchDialog } from "@/components/reader/SearchDialog";
+import { ReadingList } from "@/components/reader/ReadingList";
+import { MenuButton } from "@/components/reader/MenuButton";
 
-/** Header categories come from the Navigation global; links to empty categories are dropped. */
-async function getNavItems() {
-  const [nav, active] = await Promise.all([getNavigationSettings(), getActiveCategories()]);
-  const bySlug = new Map(active.map((c) => [c.slug, c]));
-  return nav.headerCategories.map((slug) => bySlug.get(slug)).filter((c) => !!c);
-}
+const BUSINESS = [
+  { href: "/category/business-advice/", label: "Business Advice" },
+  { href: "/category/business-tycoons/", label: "Business Tycoons" },
+  { href: "/category/startups-stories/", label: "Startups & Stories" },
+  { href: "/category/market-trends/", label: "Market Trends" },
+];
+
+const MORE = [
+  { href: "/category/behind-the-scenes/", label: "Behind the Scenes" },
+  { href: "/category/politics-culture/", label: "Politics & Culture" },
+  { href: "/category/world-news/", label: "World News" },
+  { href: "/category/how-to/", label: "How-To" },
+  { href: "/write-for-us/", label: "Write for Us" },
+];
 
 export async function Header() {
-  const items = await getNavItems();
+  const latest = await getLatest({ limit: 5 });
+  const quick = latest.map((s) => ({
+    id: s.id,
+    slug: s.slug,
+    title: s.title,
+    category: s.category?.name ?? null,
+    image: s.image?.url ?? null,
+  }));
+
   return (
-    <header className="site-header">
-      <div className="site-header__bar wrap">
-        <Link href="/" className="wordmark" aria-label="TalkTrend Magazine, home">
-          Talk<span>Trend</span>
-        </Link>
-
-        <nav className="site-nav" aria-label="Sections">
-          <ul>
-            {items.map((c) => (
-              <li key={c.slug}>
-                <Link href={`/category/${c.slug}/`}>{c.name}</Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <div className="site-header__actions">
-          <Link href="/tools/" className="header-link">
+    <header id="top" className="header">
+      <div className="utility">
+        <div className="shell utility-inner">
+          <div>
+            <Link href="/celebrity-age-calculator/">Celebrity Age</Link>
+            <span>&amp;</span>
+            <Link href="/celebrity-net-worth-calculator/">Celebrity Net Worth</Link>
+          </div>
+          <div>
+            <Link href="/write-for-us/">Write for Us</Link>
+            <Link href="/about-us/">About Us</Link>
+            <Link href="/contact-us/">Contact</Link>
+          </div>
+          <Link href="/tools/" className="utility-tools-link">
             Tools
           </Link>
-          <Link href="/search/" className="icon-button" aria-label="Search">
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
-              <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" />
-              <path d="M15.5 15.5 21 21" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-          </Link>
+        </div>
+      </div>
 
-          {/* Mobile menu: works without JavaScript */}
-          <details className="mobile-menu">
-            <summary className="icon-button" aria-label="Menu">
-              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">
-                <path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-              </svg>
-            </summary>
-            <nav className="mobile-menu__panel" aria-label="Menu">
-              <ul>
-                {items.map((c) => (
-                  <li key={c.slug}>
-                    <Link href={`/category/${c.slug}/`}>{c.name}</Link>
-                  </li>
-                ))}
-                <li>
-                  <Link href="/tools/">Tools</Link>
-                </li>
-                <li>
-                  <Link href="/search/">Search</Link>
-                </li>
-              </ul>
-            </nav>
+      <div className="shell masthead">
+        <Link className="brand" href="/" aria-label="TalkTrend Magazine home">
+          <span className="wordmark" aria-hidden="true">
+            <span className="brand-talk">TALK</span>
+            <span className="brand-trend">TREND</span>
+          </span>
+          <span className="brand-caption" aria-hidden="true">
+            Magazine &amp; Culture
+          </span>
+        </Link>
+
+        <nav className="primary-nav" id="primary-nav" aria-label="Main navigation">
+          <Link href="/#browse">Latest</Link>
+          <Link href="/category/celebrity-bios/">Celebs</Link>
+          <Link href="/category/tech-trends/">Tech</Link>
+          <Link href="/category/fashion-style/">Fashion</Link>
+          <details className="nav-details">
+            <summary>Business</summary>
+            <div>
+              {BUSINESS.map((l) => (
+                <Link key={l.href} href={l.href}>
+                  {l.label}
+                </Link>
+              ))}
+            </div>
           </details>
+          <details className="nav-details">
+            <summary>More</summary>
+            <div>
+              {MORE.map((l) => (
+                <Link key={l.href} href={l.href}>
+                  {l.label}
+                </Link>
+              ))}
+            </div>
+          </details>
+          <Link href="/tools/" className="nav-tools">
+            Tools
+          </Link>
+        </nav>
+
+        <div className="header-actions">
+          <SearchDialog latest={quick} />
+          <ReadingList />
+          <MenuButton controls="primary-nav" />
         </div>
       </div>
     </header>

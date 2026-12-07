@@ -21,6 +21,7 @@ import { eq, sql } from "drizzle-orm";
 import { db, pool, schema as s } from "../../src/db";
 import { sanitizeBody, htmlToText, decodeText, findUnsupported, slugify } from "../../src/lib/content/html";
 import { normalizePath, articlePath, isReservedPath, TOOL_PATHS } from "../../src/lib/content/routes";
+import { rewriteImageSources } from "../../src/lib/content/media-rewrite";
 
 const args = new Set(process.argv.slice(2));
 const DRY = args.has("--dry-run");
@@ -58,7 +59,7 @@ const report = {
     "Public REST API exposes published content only: drafts, scheduled and private items need an authorized WordPress export.",
     "/wp-json/wp/v2/users is hidden; authors were reconstructed from Yoast schema on each post.",
     "Menus, redirect rules, comments and plugin settings are not available from the public API.",
-    "Image files are not copied yet (deferred by the owner); media records keep their legacy URLs.",
+    "Image files are copied separately: pnpm media:download (library) and pnpm media:articles (article bodies).",
   ],
 };
 
@@ -221,7 +222,16 @@ async function main() {
     report.written.authors++;
   }
 
-  // ---- media (metadata only; files deferred) ----
+  // Images already copied to public/media (pnpm media:download / media:articles) keep their
+  // local address on re-import instead of reverting to WordPress or Google Docs links.
+  const localCopies = new Map(
+    (await db.select({ legacyUrl: s.media.legacyUrl, url: s.media.url }).from(s.media))
+      .filter((m): m is { legacyUrl: string; url: string } => !!m.legacyUrl && !!m.url)
+      .map((m) => [m.legacyUrl, m.url]),
+  );
+  const localImages = (html: string) => rewriteImageSources(html, (src) => localCopies.get(src)).html;
+
+  // ---- media (metadata only; files are copied by pnpm media:download) ----
   const mediaId = new Map<number, number>();
   for (const m of mediaItems) {
     const values = {
@@ -258,7 +268,7 @@ async function main() {
       continue;
     }
 
-    const bodyHtml = sanitizeBody(p.content.rendered, { siteOrigin: SOURCE });
+    const bodyHtml = localImages(sanitizeBody(p.content.rendered, { siteOrigin: SOURCE }));
     const title = decodeText(p.title.rendered);
     const wpCats = (p.categories ?? []).filter((id) => catId.has(id));
     const yoast = p.yoast_head_json ?? {};
@@ -345,7 +355,7 @@ async function main() {
     const values = {
       legacyWpId: p.id, title: decodeText(p.title.rendered), path,
       pageType: isTool ? "tool-copy" : ownerReview.has(path) ? "policy" : "standard",
-      bodyHtml: sanitizeBody(p.content.rendered, { siteOrigin: SOURCE }),
+      bodyHtml: localImages(sanitizeBody(p.content.rendered, { siteOrigin: SOURCE })),
       status: mapStatus(p.status),
       publishedAt: new Date(p.date_gmt + "Z"),
       seoTitle: p.yoast_head_json?.title ? decodeText(p.yoast_head_json.title) : null,

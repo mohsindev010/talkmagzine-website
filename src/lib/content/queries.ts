@@ -35,6 +35,7 @@ const cardColumns = {
   categorySlug: s.categories.slug,
   words: sql<number>`coalesce(array_length(regexp_split_to_array(nullif(${s.articles.bodyText}, ''), '\\s+'), 1), 0)`,
   mediaUrl: s.media.url,
+  mediaLegacyUrl: s.media.legacyUrl,
   mediaAlt: s.media.alt,
   mediaWidth: s.media.width,
   mediaHeight: s.media.height,
@@ -48,9 +49,18 @@ const cardColumns = {
 type CardRow = {
   id: number; slug: string; title: string; excerpt: string | null; publishedAt: Date | null;
   categoryName: string | null; categorySlug: string | null; words: number;
-  mediaUrl: string | null; mediaAlt: string | null; mediaWidth: number | null; mediaHeight: number | null;
+  mediaUrl: string | null; mediaLegacyUrl: string | null; mediaAlt: string | null; mediaWidth: number | null; mediaHeight: number | null;
   authorName: string | null;
 };
+
+/**
+ * Durable storage URL when the file has been migrated; until then the file still
+ * lives on the current WordPress site, so its original upload URL is used.
+ */
+function imageFrom(r: CardRow): StoryCard["image"] {
+  const url = r.mediaUrl ?? r.mediaLegacyUrl;
+  return url ? { url, alt: r.mediaAlt ?? "", width: r.mediaWidth, height: r.mediaHeight } : null;
+}
 
 function toCard(r: CardRow): StoryCard {
   return {
@@ -62,7 +72,7 @@ function toCard(r: CardRow): StoryCard {
     category: r.categoryName && r.categorySlug ? { name: r.categoryName, slug: r.categorySlug } : null,
     authorName: r.authorName,
     readingMinutes: Math.max(1, Math.round(Number(r.words) / WORDS_PER_MINUTE)),
-    image: r.mediaUrl ? { url: r.mediaUrl, alt: r.mediaAlt ?? "", width: r.mediaWidth, height: r.mediaHeight } : null,
+    image: imageFrom(r),
   };
 }
 
@@ -114,4 +124,39 @@ export async function getActiveCategories() {
     .innerJoin(s.articles, and(eq(s.articles.primaryCategoryId, s.categories.id), isPublic()))
     .groupBy(s.categories.id)
     .orderBy(desc(sql`count(${s.articles.id})`), s.categories.displayOrder);
+}
+
+/** Newest public story with an image in each category: used as the topic tile picture. */
+export async function getCategoryCovers(categoryIds: number[]) {
+  if (!categoryIds.length) return new Map<number, StoryCard["image"]>();
+  const rows = await db.execute<{ category_id: number; url: string | null; alt: string | null }>(sql`
+    select distinct on (a.primary_category_id) a.primary_category_id as category_id,
+           coalesce(m.url, m.legacy_url) as url, m.alt
+    from ${s.articles} a
+    join ${s.media} m on m.id = a.featured_media_id
+    where a.status = 'published' and a.published_at <= now()
+      and a.primary_category_id in (${sql.join(categoryIds.map((id) => sql`${id}`), sql`, `)})
+      and coalesce(m.url, m.legacy_url) is not null
+    order by a.primary_category_id, a.published_at desc, a.id desc`);
+  return new Map(
+    rows.rows.map((r) => [r.category_id, r.url ? { url: r.url, alt: r.alt ?? "", width: null, height: null } : null]),
+  );
+}
+
+/**
+ * Full-text search over public stories. Title matches weigh most (A), then the
+ * excerpt (B), then body text (C). Shared by the quick-search dialog and /search/.
+ */
+export async function searchStories(query: string, opts: { limit: number; offset?: number }) {
+  const q = query.trim().slice(0, 200);
+  if (!q) return { total: 0, results: [] as StoryCard[] };
+  const tsq = sql`websearch_to_tsquery('english', ${q})`;
+  const where = and(isPublic(), sql`${s.articles.searchVector} @@ ${tsq}`);
+  const [{ total }] = await db.select({ total: sql<number>`count(*)::int` }).from(s.articles).where(where);
+  const rows = await cardQuery()
+    .where(where)
+    .orderBy(desc(sql`ts_rank_cd(${s.articles.searchVector}, ${tsq})`), desc(s.articles.publishedAt), desc(s.articles.id))
+    .limit(opts.limit)
+    .offset(opts.offset ?? 0);
+  return { total, results: rows.map(toCard) };
 }

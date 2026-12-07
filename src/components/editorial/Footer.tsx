@@ -1,85 +1,92 @@
 import Link from "next/link";
-import { getActiveCategories, getLatest } from "@/lib/content/queries";
+import { getLatest } from "@/lib/content/queries";
 import { getSiteSettings } from "@/lib/content/settings";
+import { formatDate, isoDate } from "@/lib/format";
+import { StoryImage } from "./ArticleCard";
 
-const ABOUT_LINKS = [
-  { href: "/about-us/", label: "About us" },
-  { href: "/contact-us/", label: "Contact us" },
-  { href: "/write-for-us/", label: "Write for us" },
-  { href: "/privacy-policy/", label: "Privacy policy" },
-  { href: "/terms-and-conditions/", label: "Terms and conditions" },
+const CATEGORIES = [
+  { href: "/category/latest-trends/", label: "Latest Trends" },
+  { href: "/category/business-tycoons/", label: "Business Tycoons" },
+  { href: "/category/celebrity-bios/", label: "Celebrity Bios" },
+  { href: "/category/market-trends/", label: "Market Trends" },
 ];
 
-const TOOL_LINKS = [
-  { href: "/celebrity-age-calculator/", label: "Celebrity age calculator" },
-  { href: "/celebrity-net-worth-calculator/", label: "Celebrity net worth" },
-  { href: "/tools/word-finder/", label: "5-letter word finder" },
+const ABOUT = [
+  { href: "/about-us/", label: "About Us" },
+  { href: "/contact-us/", label: "Contact Us" },
+  { href: "/write-for-us/", label: "Write for Us" },
+  { href: "/privacy-policy/", label: "Privacy Policy" },
+  { href: "/terms-and-conditions/", label: "Terms and Conditions" },
 ];
 
 export async function Footer() {
-  const [site, categories, recent] = await Promise.all([getSiteSettings(), getActiveCategories(), getLatest({ limit: 4 })]);
+  const [site, recent] = await Promise.all([getSiteSettings(), getLatest({ limit: 2 })]);
   const year = new Date().getFullYear();
 
   return (
-    <footer className="site-footer">
-      <div className="wrap site-footer__grid">
-        <div className="site-footer__brand">
-          <Link href="/" className="wordmark wordmark--light" aria-label="TalkTrend Magazine, home">
-            Talk<span>Trend</span>
+    <footer className="footer">
+      <div className="shell footer-grid">
+        <div className="footer-about">
+          <Link className="wordmark" href="/" aria-label="TalkTrend Magazine home">
+            TALK<span>TREND</span>
           </Link>
           <p>{site.tagline}</p>
-          {site.contactEmail && (
-            <p>
-              <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>
-            </p>
+          {(site.contactEmail || site.postalAddress) && (
+            <address>
+              {site.contactEmail && <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>}
+              {site.postalAddress && <span>{site.postalAddress}</span>}
+            </address>
           )}
         </div>
 
-        <nav aria-labelledby="footer-sections">
-          <h2 id="footer-sections" className="site-footer__heading">Sections</h2>
+        <section className="footer-column">
+          <h2>Categories</h2>
           <ul>
-            {categories.slice(0, 8).map((c) => (
-              <li key={c.slug}>
-                <Link href={`/category/${c.slug}/`}>{c.name}</Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <nav aria-labelledby="footer-tools">
-          <h2 id="footer-tools" className="site-footer__heading">Tools</h2>
-          <ul>
-            {TOOL_LINKS.map((l) => (
+            {CATEGORIES.map((l) => (
               <li key={l.href}>
                 <Link href={l.href}>{l.label}</Link>
-              </li>
-            ))}
-          </ul>
-          <h2 className="site-footer__heading site-footer__heading--spaced">Magazine</h2>
-          <ul>
-            {ABOUT_LINKS.map((l) => (
-              <li key={l.href}>
-                <Link href={l.href}>{l.label}</Link>
-              </li>
-            ))}
-          </ul>
-        </nav>
-
-        <section aria-labelledby="footer-recent">
-          <h2 id="footer-recent" className="site-footer__heading">Recent stories</h2>
-          <ul className="site-footer__recent">
-            {recent.map((r) => (
-              <li key={r.id}>
-                <Link href={`/${r.slug}/`}>{r.title}</Link>
               </li>
             ))}
           </ul>
         </section>
+
+        <section className="footer-column">
+          <h2>About TalkTrend</h2>
+          <ul>
+            {ABOUT.map((l) => (
+              <li key={l.href}>
+                <Link href={l.href}>{l.label}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="footer-column footer-stories">
+          <h2>Recent Stories</h2>
+          {recent.map((s) => (
+            <Link key={s.id} className="footer-story" href={`/${s.slug}/`}>
+              <StoryImage story={s} />
+              <span>
+                {s.title}
+                <time dateTime={isoDate(s.publishedAt)}>{formatDate(s.publishedAt, site.editorialTimezone)}</time>
+              </span>
+            </Link>
+          ))}
+        </section>
       </div>
-      <div className="wrap site-footer__legal">
-        <p>
+      <div className="shell footer-bottom">
+        <span>
           © {year} {site.name}
-        </p>
+        </span>
+        {site.social.length > 0 && (
+          <div>
+            {site.social.map((s) => (
+              <a key={s.url} href={s.url} rel="noopener">
+                {s.label}
+              </a>
+            ))}
+          </div>
+        )}
       </div>
     </footer>
   );

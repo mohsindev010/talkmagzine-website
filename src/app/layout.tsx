@@ -3,9 +3,10 @@ import { Barlow_Condensed, Playfair_Display, Inter } from "next/font/google";
 import { env } from "@/lib/env";
 import { Header } from "@/components/editorial/Header";
 import { Footer } from "@/components/editorial/Footer";
+import { Toaster } from "@/components/reader/Toaster";
 import "./globals.css";
 
-const display = Barlow_Condensed({ subsets: ["latin"], weight: ["600", "700", "800"], variable: "--font-display" });
+const display = Barlow_Condensed({ subsets: ["latin"], weight: "900", variable: "--font-display", display: "swap" });
 const editorial = Playfair_Display({ subsets: ["latin"], variable: "--font-editorial" });
 const body = Inter({ subsets: ["latin"], variable: "--font-body" });
 
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <Footer />
+        <Toaster />
       </body>
     </html>
   );
