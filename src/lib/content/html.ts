@@ -82,6 +82,7 @@ export function findUnsupported(html: string): string[] {
   }
   for (const sc of html.matchAll(/\[([a-z_][a-z0-9_-]*)(\s[^\]]*)?\]/gi)) {
     // WordPress shortcodes such as [gallery] or [contact-form-7 ...]
+    if (/^[ivxlc]+$/i.test(sc[1])) continue; // roman-numeral footnote markers, not shortcodes
     found.add(`shortcode:[${sc[1]}]`);
   }
   for (const ifr of html.matchAll(/<iframe[^>]*src=["']([^"']+)/gi)) {
