@@ -1,9 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // WordPress URLs end in "/", and existing links and backlinks use that form.
+  trailingSlash: true,
+  // Off for now: pages read the CMS database at request time, so publishing and
+  // withdrawing take effect immediately and missing content returns a real 404.
+  // Tag-based caching is added once the publish/withdraw invalidation hooks exist.
+  cacheComponents: false,
 };
 
 export default nextConfig;

@@ -21,11 +21,13 @@ This file is the hand-off point between work sessions. Update it at the end of e
 - [x] Repeatable WordPress importer: dry-run, offline snapshot, conflict policy, fingerprints, reports (`scripts/import-wordpress`)
 - [x] First import: 471 articles, 9 pages, 16 categories, 44 tags, 1 author, 510 media records (metadata only)
 - [x] Repeat-import check: the second run wrote 0 articles and 0 pages (480 unchanged) and created no duplicates
+- [x] Design system (tokens, fonts, global styles) and Header, Footer, StoryCard, FeaturedCover, ToolStrip, TopicTiles, SectionHeader
+- [x] Homepage reading live CMS data: cover (editor picks, else newest), tool strip, latest + section filters, optional spotlight and editor's picks (hidden when not curated), category rails, topics. Screenshot-checked at 1440, 768 and 390.
 
 ## Next tasks
 
-1. Design system: tokens, fonts, Header, Footer, StoryCard, FeaturedCover
-2. Public routes: home, `/[slug]/` article/page resolver, category + pagination, author, search, 404
+1. Public routes: `/[slug]/` article/page resolver, category + pagination, author, search, 404
+2. Homepage performance: tag-based caching (about 0.5s per uncached render locally)
 3. SEO layer: metadata, canonical, JSON-LD, sitemap, robots, RSS, `/?s=` handling
 4. Admin: login/sessions, roles, article editor, workflow transitions, revisions, homepage curation
 5. Tools: word finder, age (API Ninjas adapter, server-side), net worth (normalised amounts)
