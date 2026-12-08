@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
   // withdrawing take effect immediately and missing content returns a real 404.
   // Tag-based caching is added once the publish/withdraw invalidation hooks exist.
   cacheComponents: false,
+  experimental: {
+    // CMS image uploads go through server actions (10 MB per file, several at once).
+    serverActions: { bodySizeLimit: "40mb" },
+  },
 };
 
 export default nextConfig;

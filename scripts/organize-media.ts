@@ -5,6 +5,7 @@
  *   public/media/pages/       images used only by a page
  *   public/media/tools/       calculator graphics (by filename: Net-Worth-…, Age-…, …)
  *   public/media/brand/       logos and favicon (by filename)
+ *   public/media/authors/     author photos (linked by pnpm media:authors)
  *   public/media/unattached/  in the old WordPress library but used nowhere
  *
  *   pnpm media:organize              move files, update media.url, update body HTML
@@ -31,7 +32,7 @@ const OUT = join("scripts", "import-wordpress", "out");
 const TOOL_NAME = /^(net-worth|estimated-net-worth|age-|exact-age|days-until|life-milestone|historical-wealth|income-source|live-celebrity)/i;
 const BRAND_NAME = /(logo|favicon)/i;
 
-type Folder = "blog" | "pages" | "tools" | "brand" | "unattached";
+type Folder = "blog" | "pages" | "tools" | "brand" | "authors" | "unattached";
 type Plan = { id: number; from: string; to: string; folder: Folder; owner?: string };
 
 const relOf = (url: string) => url.replace(/^\//, "");
@@ -47,6 +48,9 @@ async function main() {
 
   // Who uses each image. Featured image wins, then the first article body, then a page.
   const owner = new Map<number, { folder: Folder; name: string }>();
+  for (const a of await db.select({ slug: s.authors.slug, portraitId: s.authors.portraitId }).from(s.authors)) {
+    if (a.portraitId) owner.set(a.portraitId, { folder: "authors", name: a.slug });
+  }
   const articles = await db
     .select({ id: s.articles.id, slug: s.articles.slug, featured: s.articles.featuredMediaId, bodyHtml: s.articles.bodyHtml })
     .from(s.articles)
@@ -129,7 +133,7 @@ async function main() {
     removeEmptyDirs(join(PUBLIC_DIR, MEDIA_PREFIX));
   }
 
-  const byFolder = Object.fromEntries((["blog", "pages", "tools", "brand", "unattached"] as Folder[]).map((f) => [f, plans.filter((p) => p.folder === f).length]));
+  const byFolder = Object.fromEntries((["blog", "pages", "tools", "brand", "authors", "unattached"] as Folder[]).map((f) => [f, plans.filter((p) => p.folder === f).length]));
   const summary = { mode: DRY ? "dry-run" : "normal", total: plans.length, moved: DRY ? 0 : moves.length - missing.length, wouldMove: DRY ? moves.length : 0, missingFiles: missing.length, ...byFolder };
   mkdirSync(OUT, { recursive: true });
   writeFileSync(

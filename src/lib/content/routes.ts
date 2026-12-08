@@ -6,7 +6,7 @@
 
 /** First path segments owned by the application itself. Nothing in the CMS may claim them. */
 export const RESERVED_SEGMENTS = [
-  "admin", "api", "category", "author", "tag", "topic", "search", "tools", "feed",
+  "admin", "api", "uploads", "category", "author", "tag", "topic", "search", "tools", "feed",
   "page", "wp-admin", "wp-content", "wp-json", "wp-includes", "_next",
   "sitemap.xml", "robots.txt", "rss.xml", "favicon.ico", "ads.txt",
 ] as const;

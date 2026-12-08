@@ -2,10 +2,13 @@
  * Date-only age arithmetic. Inputs are calendar dates ("YYYY-MM-DD"), never
  * timestamps, so a result cannot shift with the visitor's timezone (roadmap F06).
  *
- * Leap-day convention (product decision, not a legal rule): someone born on
- * 29 February marks their birthday on 1 March in non-leap years. This is the
- * convention the approved design already used; page copy must say the same.
+ * Leap-day convention (product decision, not a legal rule): by default someone
+ * born on 29 February marks their birthday on 1 March in non-leap years, the
+ * convention the approved design used for the homepage calculator. The
+ * celebrity age calculator page's own copy says 28 February, so that tool
+ * passes `leapDay: "feb28"`. Each tool's copy must match the option it uses.
  */
+export type LeapDay = "mar1" | "feb28";
 export type CalendarDate = { y: number; m: number; d: number };
 
 export type AgeResult = {
@@ -52,8 +55,8 @@ function compare(a: CalendarDate, b: CalendarDate): number {
 }
 
 /** The birthday as observed in year `y`, applying the leap-day convention. */
-export function birthdayInYear(birth: CalendarDate, y: number): CalendarDate {
-  if (birth.m === 2 && birth.d === 29 && !isLeapYear(y)) return { y, m: 3, d: 1 };
+export function birthdayInYear(birth: CalendarDate, y: number, leapDay: LeapDay = "mar1"): CalendarDate {
+  if (birth.m === 2 && birth.d === 29 && !isLeapYear(y)) return leapDay === "feb28" ? { y, m: 2, d: 28 } : { y, m: 3, d: 1 };
   return { y, m: birth.m, d: birth.d };
 }
 
@@ -70,7 +73,11 @@ export function todayIn(timeZone?: string): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
 
-export function calculateAge(birthInput: string, referenceInput: string): { ok: true; value: AgeResult } | { ok: false; error: AgeError } {
+export function calculateAge(
+  birthInput: string,
+  referenceInput: string,
+  { leapDay = "mar1" }: { leapDay?: LeapDay } = {},
+): { ok: true; value: AgeResult } | { ok: false; error: AgeError } {
   const birth = parseDate(birthInput);
   if (!birth) return { ok: false, error: "invalid-birth" };
   const ref = parseDate(referenceInput);
@@ -78,16 +85,16 @@ export function calculateAge(birthInput: string, referenceInput: string): { ok: 
   if (compare(birth, ref) > 0) return { ok: false, error: "birth-after-reference" };
 
   let years = ref.y - birth.y;
-  if (compare(birthdayInYear(birth, ref.y), ref) > 0) years--;
-  const lastBirthday = years === 0 ? birth : birthdayInYear(birth, birth.y + years);
+  if (compare(birthdayInYear(birth, ref.y, leapDay), ref) > 0) years--;
+  const lastBirthday = years === 0 ? birth : birthdayInYear(birth, birth.y + years, leapDay);
 
   let months = 0;
   while (months < 12 && compare(addMonths(lastBirthday, months + 1, birth.d), ref) <= 0) months++;
   const monthAnchor = addMonths(lastBirthday, months, birth.d);
   const days = dayNumber(ref) - dayNumber(monthAnchor);
 
-  let next = birthdayInYear(birth, ref.y);
-  if (compare(next, ref) < 0) next = birthdayInYear(birth, ref.y + 1);
+  let next = birthdayInYear(birth, ref.y, leapDay);
+  if (compare(next, ref) < 0) next = birthdayInYear(birth, ref.y + 1, leapDay);
 
   return {
     ok: true,

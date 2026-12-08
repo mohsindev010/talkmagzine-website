@@ -97,6 +97,14 @@ export async function getLatest(opts: { limit: number; offset?: number; excludeI
   return rows.map(toCard);
 }
 
+/** Number of public stories, optionally in one primary category. Used for pagination. */
+export async function countPublic(opts: { categoryId?: number } = {}): Promise<number> {
+  const conds = [isPublic()];
+  if (opts.categoryId) conds.push(eq(s.articles.primaryCategoryId, opts.categoryId));
+  const [{ n }] = await db.select({ n: sql<number>`count(*)::int` }).from(s.articles).where(and(...conds));
+  return n;
+}
+
 /** Cards for an editor-ordered list of ids. Ineligible ids are skipped, order is kept. */
 export async function getCardsByIds(ids: number[]): Promise<StoryCard[]> {
   if (!ids.length) return [];

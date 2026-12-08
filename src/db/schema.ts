@@ -29,6 +29,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 const tsvector = customType<{ data: string }>({ dataType: () => "tsvector" });
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 
 // ---------- enums ----------
@@ -172,11 +173,53 @@ export const media = pgTable("media", {
   focalX: numeric("focal_x"),
   focalY: numeric("focal_y"),
   checksum: text("checksum"),
+  /** Bytes in a file under public/ (imported media), e.g. /media/blog/x.jpg. Null for CMS uploads, whose bytes are in media_blobs. */
+  storagePath: text("storage_path"),
+  byteSize: integer("byte_size"),
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
 
+/** Bytes of files uploaded through the CMS, kept in the database so every environment can serve them. */
+export const mediaBlobs = pgTable("media_blobs", {
+  mediaId: integer("media_id")
+    .primaryKey()
+    .references(() => media.id, { onDelete: "cascade" }),
+  data: bytea("data").notNull(),
+});
+
+/**
+ * Every /uploads/ address a file has had. Renaming adds a path and keeps the old ones
+ * working; deleting the file removes all of them.
+ */
+export const mediaPaths = pgTable(
+  "media_paths",
+  {
+    path: text("path").primaryKey(),
+    mediaId: integer("media_id")
+      .notNull()
+      .references(() => media.id, { onDelete: "cascade" }),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("media_paths_media_idx").on(t.mediaId)],
+);
+
 // ---------- content ----------
+/** A question and answer shown under an article or page and published as FAQPage JSON-LD. */
+export type Faq = { q: string; a: string };
+
+/**
+ * CMS editorial extras shared by articles and pages.
+ *  - draft: unpublished edits to an item that is already live. The live columns keep
+ *    serving the public site until the editor publishes. Null when there are none.
+ *  - faqs / customSchema: published with the item.
+ */
+const editorialExtras = () => ({
+  draft: jsonb("draft").$type<Record<string, unknown>>(),
+  draftSavedAt: ts("draft_saved_at"),
+  faqs: jsonb("faqs").$type<Faq[]>().notNull().default([]),
+  customSchema: jsonb("custom_schema").$type<Record<string, unknown>[]>(),
+});
 export const articles = pgTable(
   "articles",
   {
@@ -212,6 +255,7 @@ export const articles = pgTable(
     migrationDisposition: migrationDispositionEnum("migration_disposition"),
     migrationNotes: text("migration_notes"),
     lockedBy: integer("locked_by").references(() => users.id, { onDelete: "set null" }),
+    ...editorialExtras(),
     createdAt: ts("created_at").notNull().defaultNow(),
     updatedAt: ts("updated_at").notNull().defaultNow(),
     searchVector: tsvector("search_vector").generatedAlwaysAs(
@@ -325,6 +369,7 @@ export const pages = pgTable("pages", {
   seoDescription: text("seo_description"),
   noindex: boolean("noindex").notNull().default(false),
   needsOwnerReview: boolean("needs_owner_review").notNull().default(false),
+  ...editorialExtras(),
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });

@@ -1,16 +1,13 @@
 import type { Metadata } from "next";
 import { Barlow_Condensed, Playfair_Display, Inter } from "next/font/google";
 import { env } from "@/lib/env";
-import { Header } from "@/components/editorial/Header";
-import { Footer } from "@/components/editorial/Footer";
-import { Toaster } from "@/components/reader/Toaster";
 import "./globals.css";
 
 const display = Barlow_Condensed({ subsets: ["latin"], weight: "900", variable: "--font-display", display: "swap" });
 const editorial = Playfair_Display({ subsets: ["latin"], variable: "--font-editorial" });
 const body = Inter({ subsets: ["latin"], variable: "--font-body" });
 
-// Header and footer read the CMS (navigation, recent stories), so every page renders per request.
+// Every page reads the CMS at request time.
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
@@ -21,20 +18,14 @@ export const metadata: Metadata = {
   robots: env.ALLOW_INDEXING ? { index: true, follow: true } : { index: false, follow: false },
 };
 
+/**
+ * The document shell only. The public site's header and footer live in (site)/layout.tsx,
+ * and the CMS has its own shell under admin/, so neither leaks into the other.
+ */
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${display.variable} ${editorial.variable} ${body.variable}`}>
-      <body>
-        <a href="#main" className="skip-link">
-          Skip to content
-        </a>
-        <Header />
-        <main id="main" tabIndex={-1}>
-          {children}
-        </main>
-        <Footer />
-        <Toaster />
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

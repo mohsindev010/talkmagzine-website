@@ -1,26 +1,13 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import { getLatest } from "@/lib/content/queries";
+import { getNavigationSettings } from "@/lib/content/settings";
 import { SearchDialog } from "@/components/reader/SearchDialog";
 import { ReadingList } from "@/components/reader/ReadingList";
 import { MenuButton } from "@/components/reader/MenuButton";
 
-const BUSINESS = [
-  { href: "/category/business-advice/", label: "Business Advice" },
-  { href: "/category/business-tycoons/", label: "Business Tycoons" },
-  { href: "/category/startups-stories/", label: "Startups & Stories" },
-  { href: "/category/market-trends/", label: "Market Trends" },
-];
-
-const MORE = [
-  { href: "/category/behind-the-scenes/", label: "Behind the Scenes" },
-  { href: "/category/politics-culture/", label: "Politics & Culture" },
-  { href: "/category/world-news/", label: "World News" },
-  { href: "/category/how-to/", label: "How-To" },
-  { href: "/write-for-us/", label: "Write for Us" },
-];
-
 export async function Header() {
-  const latest = await getLatest({ limit: 5 });
+  const [latest, nav] = await Promise.all([getLatest({ limit: 5 }), getNavigationSettings()]);
   const quick = latest.map((s) => ({
     id: s.id,
     slug: s.slug,
@@ -34,14 +21,19 @@ export async function Header() {
       <div className="utility">
         <div className="shell utility-inner">
           <div>
-            <Link href="/celebrity-age-calculator/">Celebrity Age</Link>
-            <span>&amp;</span>
-            <Link href="/celebrity-net-worth-calculator/">Celebrity Net Worth</Link>
+            {nav.utilityLeft.map((l, i) => (
+              <Fragment key={l.href + i}>
+                {i > 0 && <span>&amp;</span>}
+                <Link href={l.href}>{l.label}</Link>
+              </Fragment>
+            ))}
           </div>
           <div>
-            <Link href="/write-for-us/">Write for Us</Link>
-            <Link href="/about-us/">About Us</Link>
-            <Link href="/contact-us/">Contact</Link>
+            {nav.utilityRight.map((l, i) => (
+              <Link key={l.href + i} href={l.href}>
+                {l.label}
+              </Link>
+            ))}
           </div>
           <Link href="/tools/" className="utility-tools-link">
             Tools
@@ -61,33 +53,24 @@ export async function Header() {
         </Link>
 
         <nav className="primary-nav" id="primary-nav" aria-label="Main navigation">
-          <Link href="/#browse">Latest</Link>
-          <Link href="/category/celebrity-bios/">Celebs</Link>
-          <Link href="/category/tech-trends/">Tech</Link>
-          <Link href="/category/fashion-style/">Fashion</Link>
-          <details className="nav-details">
-            <summary>Business</summary>
-            <div>
-              {BUSINESS.map((l) => (
-                <Link key={l.href} href={l.href}>
-                  {l.label}
-                </Link>
-              ))}
-            </div>
-          </details>
-          <details className="nav-details">
-            <summary>More</summary>
-            <div>
-              {MORE.map((l) => (
-                <Link key={l.href} href={l.href}>
-                  {l.label}
-                </Link>
-              ))}
-            </div>
-          </details>
-          <Link href="/tools/" className="nav-tools">
-            Tools
-          </Link>
+          {nav.primary.map((item, i) =>
+            item.children.length ? (
+              <details key={item.label + i} className="nav-details">
+                <summary>{item.label}</summary>
+                <div>
+                  {item.children.map((l, j) => (
+                    <Link key={l.href + j} href={l.href}>
+                      {l.label}
+                    </Link>
+                  ))}
+                </div>
+              </details>
+            ) : (
+              <Link key={item.href + i} href={item.href || "/"} className={item.href === "/tools/" ? "nav-tools" : undefined}>
+                {item.label}
+              </Link>
+            ),
+          )}
         </nav>
 
         <div className="header-actions">

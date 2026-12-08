@@ -4,8 +4,10 @@ import { useState, type FormEvent } from "react";
 import { calculateAge, todayIn, formatCalendarDate, parseDate } from "@/lib/tools/age";
 import { formatMoneyFull, netWorth } from "@/lib/tools/money";
 
-type ToolId = "words" | "age" | "worth";
-type Result = { tone: "ok" | "error"; text: string; detail?: string; link?: { href: string; label: string } };
+export type ToolId = "words" | "age" | "worth";
+type Result = { tone: "ok" | "error"; text: string; detail?: string; link?: { href: string; label: string }; words?: string[] };
+
+const MAX_WORDS_SHOWN = 150;
 
 const CHOICES: { id: ToolId; mark: string; markClass?: string; title: string; sub: string }[] = [
   { id: "words", mark: "Aa", title: "Word Finder", sub: "Five-letter puzzle helper" },
@@ -21,19 +23,34 @@ const AGE_ERRORS = {
 
 const plural = (n: number, word: string) => `${n.toLocaleString("en-US")} ${word}${n === 1 ? "" : "s"}`;
 
-/** Homepage toolkit. All calculations run in the browser; nothing is sent anywhere. */
-export function Toolkit({ timeZone }: { timeZone: string }) {
-  const [open, setOpen] = useState<ToolId | null>(null);
+/**
+ * The toolkit from the homepage, also used on the tool pages with one tool already open.
+ * All calculations run in the browser; nothing is sent anywhere.
+ */
+export function Toolkit({ timeZone, initialOpen = null }: { timeZone: string; initialOpen?: ToolId | null }) {
+  const [open, setOpen] = useState<ToolId | null>(initialOpen);
   const [results, setResults] = useState<Partial<Record<ToolId, Result>>>({});
   const show = (id: ToolId, r: Result) => setResults((prev) => ({ ...prev, [id]: r }));
 
-  function onWords(e: FormEvent<HTMLFormElement>) {
+  async function onWords(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    // The word list has not been supplied yet (PROGRESS.md blocker B8). Say so plainly instead of guessing words.
+    const data = new FormData(e.currentTarget);
+    // The 8,600-word list (ENABLE, public domain) loads only when someone searches.
+    const [{ findWords }, { FIVE_LETTER_WORDS }] = await Promise.all([import("@/lib/tools/words"), import("@/lib/tools/five-letter-words")]);
+    const r = findWords(FIVE_LETTER_WORDS, {
+      pattern: String(data.get("pattern") ?? ""),
+      include: String(data.get("include") ?? ""),
+      exclude: String(data.get("exclude") ?? ""),
+    });
+    if (!r.ok) return show("words", { tone: "error", text: r.error });
+    if (!r.words.length)
+      return show("words", { tone: "error", text: "No five-letter words match. Check the pattern, or rule out fewer letters." });
+    const shown = r.words.slice(0, MAX_WORDS_SHOWN);
     show("words", {
-      tone: "error",
-      text: "The word list for this tool is still being added, so it can’t search yet.",
-      link: { href: "/search/?q=5+letter+words", label: "Read our word game guides" },
+      tone: "ok",
+      text: `${plural(r.words.length, "word")} match ${r.pattern.toUpperCase()}`,
+      detail: r.words.length > shown.length ? `Showing the first ${shown.length}. Add letters to narrow it down.` : undefined,
+      words: shown,
     });
   }
 
@@ -76,6 +93,13 @@ export function Toolkit({ timeZone }: { timeZone: string }) {
       <div className="tool-result" aria-live="polite" role={r.tone === "error" ? "alert" : undefined}>
         <p>{r.text}</p>
         {r.detail && <p className="tool-result-detail">{r.detail}</p>}
+        {r.words && (
+          <ul className="word-results" aria-label="Matching words">
+            {r.words.map((w) => (
+              <li key={w}>{w.toUpperCase()}</li>
+            ))}
+          </ul>
+        )}
         {r.link && (
           <Link className="button button-outline" href={r.link.href}>
             {r.link.label}

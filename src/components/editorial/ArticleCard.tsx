@@ -3,7 +3,7 @@ import type { StoryCard } from "@/lib/content/queries";
 import { formatDate, isoDate } from "@/lib/format";
 import { SaveButton } from "@/components/reader/SaveButton";
 
-export type CardVariant = "featured" | "row" | "weekly" | "compact" | "tile";
+export type CardVariant = "featured" | "row" | "weekly" | "compact" | "tile" | "related";
 
 /** Story card in the approved design's markup. Safe to render from server or client components. */
 export function ArticleCard({
@@ -30,7 +30,8 @@ export function ArticleCard({
           <h3>{story.title}</h3>
           {showDate && (
             <p className="article-meta">
-              {story.authorName && <span>{story.authorName}</span>}
+              {/* The article page's related list shows the date only. */}
+              {story.authorName && variant !== "related" && <span>{story.authorName}</span>}
               <time dateTime={isoDate(story.publishedAt)}>{formatDate(story.publishedAt, timeZone)}</time>
             </p>
           )}

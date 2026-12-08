@@ -111,14 +111,24 @@ export function slugify(s: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-/** Adds stable unique ids to h2-h4 and returns the outline for the table of contents. */
-export function addHeadingIds(html: string): { html: string; outline: { id: string; text: string; level: number }[] } {
+/**
+ * Adds stable unique ids to h2-h4 and returns the outline for the table of contents.
+ * Generated ids get `prefix` (the article page uses "section-", as the design does) so
+ * they cannot clash with ids the page itself uses, such as "main" or "top".
+ */
+export function addHeadingIds(
+  html: string,
+  opts: { prefix?: string } = {},
+): { html: string; outline: { id: string; text: string; level: number }[] } {
+  const prefix = opts.prefix ?? "";
   const used = new Map<string, number>();
   const outline: { id: string; text: string; level: number }[] = [];
   const out = html.replace(/<h([234])([^>]*)>([\s\S]*?)<\/h\1>/g, (_all, level: string, attrs: string, inner: string) => {
     const text = htmlToText(inner);
+    // An empty heading left over from the WordPress editor would show as a bare section bar and gap.
+    if (!text && !/<img\b/i.test(inner)) return "";
     const existing = /\sid="([^"]+)"/.exec(attrs)?.[1];
-    let id = existing || slugify(text) || "section";
+    let id = existing || `${prefix}${slugify(text) || "section"}`;
     const n = used.get(id) ?? 0;
     used.set(id, n + 1);
     if (n > 0) id = `${id}-${n + 1}`;

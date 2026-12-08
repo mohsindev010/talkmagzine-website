@@ -1,26 +1,11 @@
 import Link from "next/link";
 import { getLatest } from "@/lib/content/queries";
-import { getSiteSettings } from "@/lib/content/settings";
+import { getNavigationSettings, getSiteSettings } from "@/lib/content/settings";
 import { formatDate, isoDate } from "@/lib/format";
 import { StoryImage } from "./ArticleCard";
 
-const CATEGORIES = [
-  { href: "/category/latest-trends/", label: "Latest Trends" },
-  { href: "/category/business-tycoons/", label: "Business Tycoons" },
-  { href: "/category/celebrity-bios/", label: "Celebrity Bios" },
-  { href: "/category/market-trends/", label: "Market Trends" },
-];
-
-const ABOUT = [
-  { href: "/about-us/", label: "About Us" },
-  { href: "/contact-us/", label: "Contact Us" },
-  { href: "/write-for-us/", label: "Write for Us" },
-  { href: "/privacy-policy/", label: "Privacy Policy" },
-  { href: "/terms-and-conditions/", label: "Terms and Conditions" },
-];
-
 export async function Footer() {
-  const [site, recent] = await Promise.all([getSiteSettings(), getLatest({ limit: 2 })]);
+  const [site, nav, recent] = await Promise.all([getSiteSettings(), getNavigationSettings(), getLatest({ limit: 2 })]);
   const year = new Date().getFullYear();
 
   return (
@@ -39,27 +24,18 @@ export async function Footer() {
           )}
         </div>
 
-        <section className="footer-column">
-          <h2>Categories</h2>
-          <ul>
-            {CATEGORIES.map((l) => (
-              <li key={l.href}>
-                <Link href={l.href}>{l.label}</Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className="footer-column">
-          <h2>About TalkTrend</h2>
-          <ul>
-            {ABOUT.map((l) => (
-              <li key={l.href}>
-                <Link href={l.href}>{l.label}</Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+        {nav.footerColumns.map((col, i) => (
+          <section key={col.title + i} className="footer-column">
+            <h2>{col.title}</h2>
+            <ul>
+              {col.links.map((l, j) => (
+                <li key={l.href + j}>
+                  <Link href={l.href}>{l.label}</Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
 
         <section className="footer-column footer-stories">
           <h2>Recent Stories</h2>

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { StoryCard } from "@/lib/content/queries";
 import { formatDate, isoDate } from "@/lib/format";
 import { SaveButton } from "@/components/reader/SaveButton";
@@ -13,17 +13,55 @@ function shortName(title: string): string {
   return words.length <= 4 ? head : `${words.slice(0, 3).join(" ")}…`;
 }
 
-/** "Editor's Picks" cover: one featured story with previews either side and chips to switch. */
+/** How long each story stays featured before the cover moves on. */
+const ROTATE_MS = 6000;
+
+/**
+ * "Editor's Picks" cover: one featured story with previews either side and chips to switch.
+ * It moves to the next story every few seconds, using the design's own cover transition.
+ * It pauses while the reader points at it or is using it with the keyboard, while the tab
+ * is hidden, and never moves for readers who ask their system for reduced motion.
+ */
 export function CoverCollection({ stories, timeZone }: { stories: StoryCard[]; timeZone: string }) {
   const [index, setIndex] = useState(0);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  // Screen readers hear the new title only when the reader chose it, not on every automatic move.
+  const [announce, setAnnounce] = useState(false);
   const count = stories.length;
   const story = stories[index];
   const prev = count > 1 ? stories[(index - 1 + count) % count] : null;
   const next = count > 1 ? stories[(index + 1) % count] : null;
-  const select = (story: StoryCard) => setIndex(stories.indexOf(story));
+  const choose = (i: number) => {
+    setAnnounce(true);
+    setIndex(i);
+  };
+  const select = (story: StoryCard) => choose(stories.indexOf(story));
+
+  const paused = hovered || focused;
+  useEffect(() => {
+    if (count < 2 || paused) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    // Restarts whenever the story changes, so a story the reader picks gets its full time too.
+    // A repeating timer, so a tick skipped while the tab is hidden doesn't stop the rotation.
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      setAnnounce(false);
+      setIndex((i) => (i + 1) % count);
+    }, ROTATE_MS);
+    return () => window.clearInterval(timer);
+  }, [index, paused, count]);
 
   return (
-    <div className="cover-collection">
+    <div
+      className="cover-collection"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
+      }}
+    >
       <div className="cover-stage">
         {prev && (
           <button
@@ -82,7 +120,7 @@ export function CoverCollection({ stories, timeZone }: { stories: StoryCard[]; t
               aria-controls="opening-feature"
               aria-label={`Feature ${s.title}`}
               aria-pressed={i === index}
-              onClick={() => setIndex(i)}
+              onClick={() => choose(i)}
             >
               <StoryImage story={s} />
               <span>{shortName(s.title)}</span>
@@ -90,7 +128,7 @@ export function CoverCollection({ stories, timeZone }: { stories: StoryCard[]; t
           ))}
         </div>
       )}
-      <p className="visually-hidden" aria-live="polite">
+      <p className="visually-hidden" aria-live={announce ? "polite" : "off"}>
         {story.title}
       </p>
     </div>

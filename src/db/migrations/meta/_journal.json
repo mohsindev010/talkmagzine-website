@@ -15,6 +15,13 @@
       "when": 1796644513357,
       "tag": "0001_needy_king_bedlam",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796714255634,
+      "tag": "0002_cms_editor",
+      "breakpoints": true
     }
   ]
 }
