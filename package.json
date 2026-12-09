@@ -11,6 +11,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file=.env.local scripts/migrate.ts",
     "db:copy": "tsx --env-file=.env.local scripts/copy-database.ts",
+    "articles:retire": "tsx --env-file=.env.local scripts/retire-articles.ts",
     "import:wp": "tsx --env-file=.env.local scripts/import-wordpress/index.ts",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",

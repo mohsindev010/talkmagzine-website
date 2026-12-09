@@ -74,8 +74,11 @@ export function CelebritySearch({ id, buttonLabel, onPick }: { id: string; butto
       <label className="ct-label" htmlFor={id}>
         Quick-Select a Celebrity
       </label>
+      {/* method=get + name="name": a submit before the page's script has loaded still works, because
+          it reloads with ?name=…, which is looked up on load (audit 2026-12-09: early submits showed nothing). */}
       <form
         className="ct-search-row"
+        method="get"
         onSubmit={(e) => {
           e.preventDefault();
           void lookup(name);
@@ -83,6 +86,7 @@ export function CelebritySearch({ id, buttonLabel, onPick }: { id: string; butto
       >
         <input
           id={id}
+          name="name"
           type="search"
           value={name}
           onChange={(e) => setName(e.target.value)}

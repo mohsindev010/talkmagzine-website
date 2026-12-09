@@ -8,12 +8,13 @@ import { env } from "@/lib/env";
 import { CelebrityAgeTool } from "@/components/tools/CelebrityAgeTool";
 import { CelebrityNetWorthTool } from "@/components/tools/CelebrityNetWorthTool";
 import { PageHeader } from "./PageHeader";
-import { Toolkit } from "./Toolkit";
+import { Toolkit, type ToolId } from "./Toolkit";
 
 /**
  * Each celebrity tool page has its own hero, calculator, trust notes and content,
- * as on the original WordPress site. The fixed wording below is copied word for
- * word from those pages; the long content and the FAQs live in the CMS page at
+ * as on the original WordPress site. The fixed wording below started as the original
+ * pages' copy; claims the tools don't support (verified sources, comparisons) were
+ * corrected after the 2026-12-09 audit. The long content and the FAQs live in the CMS page at
  * the same address (Pages → Celebrity Age/Net Worth Calculator), so editors can change them.
  */
 type CelebTool = {
@@ -36,11 +37,11 @@ const CELEB_TOOLS = {
     title: "Celebrity Age Calculator",
     subtitle: "Find Any Star's Exact Age Today",
     intro:
-      "Calculate any celebrity's precise current age — in years, months, and days — from their verified date of birth. Search by name using our live database, or enter any birth date manually for an instant result.",
+      "Calculate any celebrity's precise current age — in years, months, and days — from their date of birth. Search by name in the API Ninjas celebrity database, or enter any birth date manually for an instant result.",
     toolTitle: "Celebrity Age Calculator",
     toolIntro: "Enter any celebrity’s date of birth — or pick from our database — to see their exact age, life milestone timeline, and generation.",
     trust: [
-      { title: "Verified Birth Dates", text: "Cross-referenced with IMDb, Wikipedia & official records" },
+      { title: "Named Source", text: "Birth dates come from the API Ninjas celebrity database" },
       { title: "Real-Time Calculation", text: "Age updates every day using today’s calendar date" },
       { title: "Leap-Year Corrected", text: "Gregorian calendar · ISO 8601 birth date standard" },
     ],
@@ -53,13 +54,13 @@ const CELEB_TOOLS = {
     title: "Celebrity Net Worth Calculator",
     subtitle: "Find Any Star's Estimated Wealth",
     intro:
-      "Estimate any celebrity's net worth from publicly available financial data — salary, endorsements, real estate, investments, and business equity — all in one place. Search by name or compare two celebrities side by side.",
+      "Look up any celebrity's estimated net worth by name. Figures come from the API Ninjas celebrity database and are estimates, not confirmed wealth.",
     toolTitle: "Celebrity Net Worth Lookup",
-    toolIntro: "Search any celebrity to instantly reveal their estimated net worth, nationality, and occupation — powered by our database or live API lookup.",
+    toolIntro: "Search any celebrity to see their estimated net worth, nationality, and occupation — looked up live in the API Ninjas celebrity database.",
     trust: [
-      { title: "Public Data Only", text: "Sourced from contracts, property records & verified press reports" },
+      { title: "Named Source", text: "Estimates come from the API Ninjas celebrity database" },
       { title: "Estimates, Not Statements", text: "Figures represent informed approximations, not confirmed bank balances" },
-      { title: "Regularly Reviewed", text: "Net worth figures updated as new public financial data becomes available" },
+      { title: "Looked Up Live", text: "Fetched when you search and kept for up to a day; we don't edit the figures" },
     ],
     faqEyebrow: "Frequently Asked Questions",
     faqTitle: "Celebrity Net Worth Calculator — Questions & Answers",
@@ -109,7 +110,8 @@ function markSectionLabels(html: string): string {
   return html.replace(/<p>\s*<strong>([^<]{1,40})<\/strong>\s*<\/p>(\s*<h[23][\s>])/g, '<p class="ct-label-p">$1</p>$2');
 }
 
-export async function ToolPage({ path }: { path: ToolPath }) {
+/** `open`: which toolkit tool starts open on /tools/ (e.g. /tools/?tool=words). */
+export async function ToolPage({ path, open }: { path: ToolPath; open?: ToolId }) {
   const site = await getSiteSettings();
   if (path === "/tools/") {
     const cms = await getPageMeta(path);
@@ -133,7 +135,7 @@ export async function ToolPage({ path }: { path: ToolPath }) {
             </li>
           ))}
         </ul>
-        <Toolkit timeZone={site.editorialTimezone} initialOpen="age" />
+        <Toolkit timeZone={site.editorialTimezone} initialOpen={open ?? "age"} />
       </>
     );
   }
