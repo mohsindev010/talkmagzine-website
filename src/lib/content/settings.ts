@@ -28,11 +28,8 @@ export type NavLink = z.infer<typeof navLink>;
  * so the site looks the same until an editor publishes changes.
  */
 export const navigationSchema = z.object({
-  /** Utility bar, left: the tool links ("Celebrity Age & Celebrity Net Worth"). */
-  utilityLeft: z.array(navLink).default([
-    { label: "Celebrity Age", href: "/celebrity-age-calculator/" },
-    { label: "Celebrity Net Worth", href: "/celebrity-net-worth-calculator/" },
-  ]),
+  /** Utility bar, left. No longer shown in the header; kept so saved settings still parse. */
+  utilityLeft: z.array(navLink).default([]),
   /** Utility bar, right. */
   utilityRight: z.array(navLink).default([
     { label: "Write for Us", href: "/write-for-us/" },

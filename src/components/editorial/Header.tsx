@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { Fragment } from "react";
 import { getLatest } from "@/lib/content/queries";
 import { getNavigationSettings } from "@/lib/content/settings";
 import { SearchDialog } from "@/components/reader/SearchDialog";
 import { ReadingList } from "@/components/reader/ReadingList";
 import { MenuButton } from "@/components/reader/MenuButton";
+import { NavDropdown } from "@/components/reader/NavDropdown";
 
 export async function Header() {
   const [latest, nav] = await Promise.all([getLatest({ limit: 5 }), getNavigationSettings()]);
@@ -20,14 +20,6 @@ export async function Header() {
     <header id="top" className="header">
       <div className="utility">
         <div className="shell utility-inner">
-          <div>
-            {nav.utilityLeft.map((l, i) => (
-              <Fragment key={l.href + i}>
-                {i > 0 && <span>&amp;</span>}
-                <Link href={l.href}>{l.label}</Link>
-              </Fragment>
-            ))}
-          </div>
           <div>
             {nav.utilityRight.map((l, i) => (
               <Link key={l.href + i} href={l.href}>
@@ -55,16 +47,7 @@ export async function Header() {
         <nav className="primary-nav" id="primary-nav" aria-label="Main navigation">
           {nav.primary.map((item, i) =>
             item.children.length ? (
-              <details key={item.label + i} className="nav-details">
-                <summary>{item.label}</summary>
-                <div>
-                  {item.children.map((l, j) => (
-                    <Link key={l.href + j} href={l.href}>
-                      {l.label}
-                    </Link>
-                  ))}
-                </div>
-              </details>
+              <NavDropdown key={item.label + i} label={item.label} links={item.children} />
             ) : (
               <Link key={item.href + i} href={item.href || "/"} className={item.href === "/tools/" ? "nav-tools" : undefined}>
                 {item.label}

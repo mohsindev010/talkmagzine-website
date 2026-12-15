@@ -130,17 +130,10 @@ export function NavEditor({ initial, hasDraft }: { initial: ChromeDraft; hasDraf
           </div>
         </section>
 
-        <div className="cms-grid-2">
-          <section className="cms-panel cms-grid">
-            <h2>Top bar, left</h2>
-            <p className="cms-hint">Joined with “&amp;”.</p>
-            <Links links={nav.utilityLeft} onChange={(utilityLeft) => setNav({ utilityLeft })} />
-          </section>
-          <section className="cms-panel cms-grid">
-            <h2>Top bar, right</h2>
-            <Links links={nav.utilityRight} onChange={(utilityRight) => setNav({ utilityRight })} />
-          </section>
-        </div>
+        <section className="cms-panel cms-grid">
+          <h2>Top bar</h2>
+          <Links links={nav.utilityRight} onChange={(utilityRight) => setNav({ utilityRight })} />
+        </section>
 
         <section className="cms-panel cms-grid">
           <h2>Footer columns</h2>
