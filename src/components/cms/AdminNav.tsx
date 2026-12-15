@@ -2,29 +2,30 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { CmsIcon, type IconName } from "./icons";
 
-const GROUPS: { label: string; links: { href: string; label: string; exact?: boolean }[] }[] = [
-  { label: "", links: [{ href: "/admin/", label: "Overview", exact: true }] },
+const GROUPS: { label: string; links: { href: string; label: string; icon: IconName; exact?: boolean }[] }[] = [
+  { label: "", links: [{ href: "/admin/", label: "Overview", icon: "home", exact: true }] },
   {
     label: "Content",
     links: [
-      { href: "/admin/articles/", label: "Articles" },
-      { href: "/admin/pages/", label: "Pages" },
-      { href: "/admin/media/", label: "Media" },
+      { href: "/admin/articles/", label: "Articles", icon: "article" },
+      { href: "/admin/pages/", label: "Pages", icon: "page" },
+      { href: "/admin/media/", label: "Media", icon: "image" },
     ],
   },
   {
     label: "Organise",
     links: [
-      { href: "/admin/categories/", label: "Categories" },
-      { href: "/admin/authors/", label: "Authors" },
+      { href: "/admin/categories/", label: "Categories", icon: "tag" },
+      { href: "/admin/authors/", label: "Authors", icon: "user" },
     ],
   },
   {
     label: "Site",
     links: [
-      { href: "/admin/homepage/", label: "Homepage" },
-      { href: "/admin/navigation/", label: "Header & footer" },
+      { href: "/admin/homepage/", label: "Homepage", icon: "layout" },
+      { href: "/admin/navigation/", label: "Header & footer", icon: "menu" },
     ],
   },
 ];
@@ -41,6 +42,7 @@ export function AdminNav() {
             const active = l.exact ? norm === l.href : norm.startsWith(l.href);
             return (
               <Link key={l.href} href={l.href} aria-current={active ? "page" : undefined}>
+                <CmsIcon name={l.icon} />
                 {l.label}
               </Link>
             );

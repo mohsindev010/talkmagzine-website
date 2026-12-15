@@ -13,6 +13,14 @@ export default async function LoginPage({ searchParams }: PageProps<"/admin/logi
   if (await isSignedIn()) redirect(target);
   return (
     <div className="cms cms-login">
+      <section className="cms-login-art" aria-hidden="true">
+        <div className="cms-brand">
+          <span>TALK</span>
+          <span>TREND</span>
+        </div>
+        <p className="cms-login-kicker">Newsroom</p>
+        <p className="cms-login-line">Write it. Check it. Publish it.</p>
+      </section>
       <LoginForm next={target} configured={!!sessionConfig()} />
     </div>
   );

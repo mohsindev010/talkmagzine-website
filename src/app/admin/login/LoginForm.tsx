@@ -12,6 +12,10 @@ export function LoginForm({ next, configured }: { next: string; configured: bool
         <span>TREND</span>
         <small>CMS</small>
       </div>
+      <div>
+        <h1 className="cms-login-title">Sign in</h1>
+        <p className="cms-hint">Enter the admin password to manage TalkTrend.</p>
+      </div>
       {!configured && (
         <p className="cms-notice" data-tone="warn">
           Sign-in is switched off: set CMS_ADMIN_PASSWORD and CMS_SESSION_SECRET in the server environment, then restart.

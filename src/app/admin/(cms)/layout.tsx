@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/cms/auth";
 import { AdminNav } from "@/components/cms/AdminNav";
+import { CmsIcon } from "@/components/cms/icons";
 import { logout } from "../login/actions";
 import "../admin.css";
 
@@ -22,10 +23,14 @@ export default async function CmsLayout({ children }: { children: React.ReactNod
         <AdminNav />
         <div className="cms-side-foot">
           <a href="/" target="_blank" rel="noopener">
-            View site ↗
+            <CmsIcon name="external" size={16} />
+            View site
           </a>
           <form action={logout}>
-            <button type="submit">Sign out</button>
+            <button type="submit">
+              <CmsIcon name="logout" size={16} />
+              Sign out
+            </button>
           </form>
         </div>
       </aside>
