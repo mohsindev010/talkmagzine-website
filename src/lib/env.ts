@@ -4,10 +4,12 @@ import { z } from "zod";
 const schema = z.object({
   DATABASE_URL: z.string().url(),
   SITE_URL: z.string().url().default("http://localhost:3000"),
+  // "true" or "false" to force it. Unset: indexed on Vercel's production deployment only,
+  // so preview deployments and local development stay out of search engines.
   ALLOW_INDEXING: z
     .enum(["true", "false"])
-    .default("false")
-    .transform((v) => v === "true"),
+    .optional()
+    .transform((v) => (v === undefined ? process.env.VERCEL_ENV === "production" : v === "true")),
   APP_SECRET: z.string().min(32, "APP_SECRET must be at least 32 characters"),
   // CMS sign-in (/admin/). When either is missing the CMS stays locked and says so.
   CMS_ADMIN_PASSWORD: z.string().min(12, "CMS_ADMIN_PASSWORD must be at least 12 characters").optional(),
