@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { decode } from "html-entities";
 import type { Faq } from "@/db/schema";
 import { env } from "@/lib/env";
 import type { ArticleView, PageView } from "@/lib/content/article";
@@ -156,7 +157,6 @@ export function ArticleTemplate({
             <h1 id="post-title" data-long-title={a.title.length > 66 ? "" : undefined}>
               {a.title}
             </h1>
-            {a.deck && <p className="post-deck">{a.deck}</p>}
             <div className="post-byline">
               {author &&
                 (author.portrait ? (
@@ -295,20 +295,36 @@ export function ArticleTemplate({
   );
 }
 
+const plain = (html: string) =>
+  decode(html.replace(/<[^>]*>/g, ""))
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+/**
+ * The imported pages open their body with a heading that repeats the page title
+ * ("Privacy Policy" under the "Privacy Policy" headline). Drop that first heading
+ * when it starts with the title, so the page has one headline.
+ */
+function withoutRepeatedTitle(html: string, title: string) {
+  // Imported bodies often open inside empty wrapper <div>s left over from WordPress.
+  const first = /^((?:\s*<(?:div|section)\b[^>]*>)*\s*)<h([1-3])\b[^>]*>([\s\S]*?)<\/h\2>/i.exec(html);
+  if (!first) return html;
+  const t = plain(title);
+  return t && plain(first[3]!).startsWith(t) ? first[1] + html.slice(first[0].length) : html;
+}
+
 /**
  * CMS pages (About, Contact, policies). The design has no page template, so this uses
- * the article page's own pieces: breadcrumb, headline and body column, without the
+ * the article page's own pieces: headline and body column, without the breadcrumb,
  * picture, byline or reader tools.
  */
 export function PageTemplate({ page }: { page: PageView }) {
   const ld = withExtras([], page.faqs, page.customSchema);
   return (
-    <article className="post-page" aria-labelledby="post-title">
+    <article className="post-page static-page" aria-labelledby="post-title">
       {ld.length > 0 && <JsonLd data={ld} />}
       <div className="shell">
-        <nav className="post-crumbs" aria-label="Breadcrumb">
-          <Link href="/">Home</Link>
-        </nav>
         <header className="post-hero">
           <div className="post-hero-copy">
             <h1 id="post-title" data-long-title={page.title.length > 66 ? "" : undefined}>
@@ -318,7 +334,7 @@ export function PageTemplate({ page }: { page: PageView }) {
         </header>
         <div className="post-content-grid">
           <div className="post-main-column">
-            <div className="post-body" dangerouslySetInnerHTML={{ __html: page.bodyHtml }} />
+            <div className="post-body" dangerouslySetInnerHTML={{ __html: withoutRepeatedTitle(page.bodyHtml, page.title) }} />
             <Faqs faqs={page.faqs} />
           </div>
         </div>

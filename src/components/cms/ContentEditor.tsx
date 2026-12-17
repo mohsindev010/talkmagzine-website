@@ -277,13 +277,6 @@ export function ContentEditor(props: EditorProps) {
             <span className="cms-hint cms-hint-warn">&nbsp;The old address will redirect to the new one when you publish.</span>
           )}
         </div>
-        {kind === "article" && (
-          <label className="cms-field">
-            <span>Summary</span>
-            <textarea rows={2} value={form.summary} onChange={(e) => set("summary", e.target.value)} placeholder="One or two sentences for story cards and search results." />
-            <span className="cms-hint">Shown on story cards. Under the headline the meta description (SEO tab) is used first.</span>
-          </label>
-        )}
         <div aria-invalid={errorField === "bodyHtml" || undefined}>
           <RichEditor key={editorKey} initialHtml={form.bodyHtml} onChange={(html) => set("bodyHtml", html)} placeholder="Start writing…" />
         </div>
@@ -402,7 +395,6 @@ export function ContentEditor(props: EditorProps) {
             rows={3}
             onChange={(v) => set("seoDescription", v)}
             placeholder={form.summary}
-            hint={kind === "article" ? "Also shown under the headline on the article page." : undefined}
           />
           {kind === "article" && (
             <label className="cms-field">

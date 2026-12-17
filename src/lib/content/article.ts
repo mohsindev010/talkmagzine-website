@@ -40,7 +40,6 @@ export type ArticleView = {
   path: string;
   canonical: string;
   title: string;
-  deck: string | null;
   metaTitle: string;
   metaDescription: string | null;
   noindex: boolean;
@@ -150,9 +149,8 @@ export function buildArticleView(a: ArticleSource): ArticleView {
   const path = `/${a.slug}/`;
   const { html, outline } = addHeadingIds(a.bodyHtml, { prefix: "section-" });
   const imageUrl = a.mediaUrl ?? a.mediaLegacyUrl;
-  // The deck under the headline: the editor's summary. WordPress excerpts are the opening
-  // words of the body cut off mid-sentence, so they are only used when there is no summary.
-  const deck = a.seoDescription?.trim() || a.excerpt?.trim() || null;
+  // The meta description, falling back to the stored excerpt (the old Summary field).
+  const metaDescription = a.seoDescription?.trim() || a.excerpt?.trim() || null;
 
   return {
     id: a.id,
@@ -160,9 +158,8 @@ export function buildArticleView(a: ArticleSource): ArticleView {
     path,
     canonical: a.canonicalOverride || absolute(path),
     title: a.title,
-    deck,
     metaTitle: a.seoTitle?.trim() || a.title,
-    metaDescription: deck,
+    metaDescription,
     noindex: a.noindex,
     schemaType: a.schemaType,
     publishedAt: a.publishedAt ?? new Date(),

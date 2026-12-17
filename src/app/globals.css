@@ -2388,8 +2388,7 @@ img.post-author-mark{object-fit:cover}
 @media (max-width:48rem){.ct-index{grid-template-columns:minmax(0,1fr)}}
 .ct-card-head{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;flex-wrap:wrap}
 
-/* ── Footer: columns span the full screen width, with even side padding (owner request) ── */
-.footer .footer-grid,.footer .footer-bottom{width:auto;margin-inline:0;padding-inline:var(--gutter)}
+/* Footer: sits in the same 74rem column as the page content (owner request, 2026-12-17). */
 
 /* ── Celebrity tool pages: no empty right-hand side ──
    Trust notes sit beside the headline; the long content has a sticky sidebar. */
@@ -2417,3 +2416,31 @@ img.post-author-mark{object-fit:cover}
   .post-hero>.ct-trust span{display:none}
   .ct-empty{min-height:7rem}
 }
+
+/* ── Article type scale, smaller at the owner's request (2026-12-17) ──
+   The headline was up to 4.8rem; it now tops out at 3rem, and the body and subheads
+   step down with it so the hierarchy stays even. */
+.post-hero h1{font-size:clamp(1.9rem,3.3vw,3rem);line-height:1.08;letter-spacing:-.035em}
+.post-hero h1[data-long-title]{font-size:clamp(1.75rem,2.9vw,2.6rem)}
+.post-body{font-size:clamp(1rem,1.15vw,1.0625rem)}
+.post-body h2{font-size:clamp(1.4rem,2.3vw,1.85rem);letter-spacing:-.025em}
+.post-body h3{font-size:clamp(1.15rem,1.7vw,1.35rem)}
+.post-body h4{font-size:clamp(1.02rem,1.4vw,1.12rem)}
+.post-body>p:first-child:first-letter{font-size:3.4rem}
+@media (max-width:56rem){
+  .post-hero h1{font-size:clamp(1.8rem,4.2vw,2.5rem)}
+  .post-hero h1[data-long-title]{font-size:clamp(1.7rem,3.8vw,2.3rem)}
+}
+@media (max-width:42rem){
+  .post-hero h1{font-size:clamp(1.6rem,6.8vw,2.1rem)}
+  .post-hero h1[data-long-title]{font-size:clamp(1.5rem,6vw,1.9rem)}
+  .post-body>p:first-child:first-letter{font-size:3rem}
+}
+
+/* ── Static pages (Contact, Write for Us, policies): no breadcrumb, a modest
+   one-column headline, and no drop cap on the opening paragraph. ── */
+.static-page .post-hero{grid-template-columns:minmax(0,1fr);padding-block:clamp(1.5rem,3.5vw,2.5rem) clamp(.5rem,1.5vw,1rem)}
+.static-page .post-hero h1,.static-page .post-hero h1[data-long-title]{font-size:clamp(1.6rem,2.6vw,2.25rem);margin-block:0}
+.static-page .post-body>p:first-child:first-letter{float:none;font:inherit;margin:0}
+/* No share bar or sidebar here, so the text column starts under the headline. */
+.static-page .post-content-grid{grid-template:"body"/minmax(0,48rem);justify-content:start}

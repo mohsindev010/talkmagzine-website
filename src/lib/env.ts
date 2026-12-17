@@ -22,6 +22,17 @@ if (!parsed.success) {
   throw new Error(`Invalid environment configuration: ${issues}`);
 }
 
+// SITE_URL feeds every canonical tag, schema URL and share link. A deployed site must name
+// its real domain: never the localhost default, and never a *.vercel.app address.
+const siteHost = new URL(parsed.data.SITE_URL).hostname;
+const notPublic = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/i.test(siteHost) || /\.vercel\.app$/i.test(siteHost);
+if (process.env.VERCEL && !process.env.SITE_URL) {
+  throw new Error("SITE_URL is not set. Set it to the site's public domain, e.g. https://talktrendmagazine.com");
+}
+if (notPublic && (parsed.data.ALLOW_INDEXING || process.env.VERCEL_ENV === "production")) {
+  throw new Error(`SITE_URL is ${parsed.data.SITE_URL}; the live site must use its public domain, e.g. https://talktrendmagazine.com`);
+}
+
 export const env = {
   ...parsed.data,
   SITE_URL: parsed.data.SITE_URL.replace(/\/+$/, ""),
