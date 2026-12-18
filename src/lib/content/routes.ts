@@ -8,7 +8,8 @@
 export const RESERVED_SEGMENTS = [
   "admin", "api", "uploads", "category", "author", "tag", "topic", "search", "tools", "feed",
   "page", "wp-admin", "wp-content", "wp-json", "wp-includes", "_next",
-  "sitemap.xml", "robots.txt", "rss.xml", "favicon.ico", "ads.txt",
+  "sitemap.xml", "sitemap_index.xml", "post-sitemap.xml", "page-sitemap.xml", "category-sitemap.xml",
+  "robots.txt", "llms.txt", "rss.xml", "favicon.ico", "ads.txt",
 ] as const;
 
 /** Tool routes keep their existing WordPress URLs. Their intro copy can still live in a CMS page. */
